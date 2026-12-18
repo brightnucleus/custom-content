@@ -2,6 +2,11 @@
 All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+### Fixed
+- Require Config 0.4.5 or later. Earlier versions lack `ConfigFactory::createSubConfig()`, which is required to load the registration defaults.
+- Rebuild the German catalog so both singular taxonomy names match the translations in the PO file.
+
 ## [0.1.7] - 2020-02-06
 ### Added
 - Added `show_in_rest` constant for custom taxonomies (props [@tzimpel](https://github.com/tzimpel)) [[#5](https://github.com/brightnucleus/custom-content/issues/5)]

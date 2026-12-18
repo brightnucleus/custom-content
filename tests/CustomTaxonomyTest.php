@@ -14,6 +14,8 @@
 namespace BrightNucleus\CustomContent\Tests;
 
 use BrightNucleus\CustomContent\CustomTaxonomy\Argument;
+use BrightNucleus\CustomContent\CustomTaxonomy\Capability;
+use BrightNucleus\CustomContent\CustomTaxonomy\Label;
 use BrightNucleus\CustomContent\CustomTaxonomy\Name;
 use BrightNucleus\CustomContent\Exception\ReservedTermException;
 use BrightNucleus\Config\ConfigFactory;
@@ -23,6 +25,10 @@ use Mockery;
 
 /**
  * Class CustomTaxonomyTest.
+ *
+ * @covers \BrightNucleus\CustomContent\AbstractContentType
+ * @covers \BrightNucleus\CustomContent\CustomTaxonomy
+ * @covers \BrightNucleus\CustomContent\CustomTaxonomy\ArgumentCollection
  *
  * @since  0.1.0
  *
@@ -34,7 +40,6 @@ class CustomTaxonomyTest extends TestCase {
 	 * Test whether the class can be instantiated.
 	 *
 	 * @since 0.1.0
-	 * @covers \BrightNucleus\CustomContent\CustomTaxonomy::__construct
 	 */
 	public function testClassInstantiation() {
 		$config = ConfigFactory::create( [ ] );
@@ -46,21 +51,23 @@ class CustomTaxonomyTest extends TestCase {
 	}
 
 	/**
-	 * Test whether a post type can be registered.
+	 * Test whether a taxonomy can be registered for multiple post types.
 	 *
 	 * @since 0.1.0
-	 * @covers \BrightNucleus\CustomContent\CustomTaxonomy::register
 	 */
 	public function testRegistration() {
 		$config = ConfigFactory::create( [
 			'test' => [
-				Argument::NAMES      => [
+				Argument::SHOW_IN_REST => true,
+				Argument::CAPABILITIES => [ Capability::ASSIGN_TERMS => 'assign_tests' ],
+				Argument::LABELS       => [ Label::MENU_NAME => 'Test menu' ],
+				Argument::NAMES        => [
 					Name::SINGULAR_NAME_UC => 'Test',
 					Name::SINGULAR_NAME_LC => 'test',
 					Name::PLURAL_NAME_UC   => 'Tests',
 					Name::PLURAL_NAME_LC   => 'tests',
 				],
-				Argument::POST_TYPES => [ 'post', 'page' ],
+				Argument::POST_TYPES   => [ 'post', 'page' ],
 			],
 		] );
 		$object = new CustomTaxonomy( $config );
@@ -74,17 +81,21 @@ class CustomTaxonomyTest extends TestCase {
 		         ->with(
 			         'test',
 			         [ 'post', 'page' ],
-			         Mockery::type( 'array' )
+			         Mockery::capture( $registered )
 		         );
 		$object->register();
+		$this->assertTrue( $registered['show_in_rest'] );
+		$this->assertSame( 'assign_tests', $registered['capabilities']['assign_terms'] );
+		$this->assertSame( 'manage_categories', $registered['capabilities']['edit_terms'] );
+		$this->assertSame( 'Test menu', $registered['labels']['menu_name'] );
+		$this->assertSame( 'Edit Test', $registered['labels']['edit_item'] );
 	}
 
 	/**
-	 * Test whether a post type can be registered.
+	 * Reject reserved names before calling WordPress.
 	 *
 	 * @since 0.1.0
-	 * @covers \BrightNucleus\CustomContent\CustomTaxonomy::register
-	 * @covers \BrightNucleus\CustomContent\AbstractContentType::checkReservedTerms
+	 * @uses \BrightNucleus\CustomContent\Exception\ReservedTermException
 	 */
 	public function testReservedTermThrowsException() {
 		$config = ConfigFactory::create( [
@@ -104,6 +115,8 @@ class CustomTaxonomyTest extends TestCase {
 		);
 
 		$this->expectException( ReservedTermException::class );
+		$this->expectExceptionMessage( 'reserved term: post' );
+		Functions\expect( 'register_taxonomy' )->never();
 		$object->register();
 	}
 }

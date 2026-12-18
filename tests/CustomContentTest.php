@@ -17,8 +17,10 @@ use BrightNucleus\CustomContent\CustomPostType\Argument as CPTArgument;
 use BrightNucleus\CustomContent\CustomPostType\Name as CPTName;
 use BrightNucleus\CustomContent\CustomTaxonomy\Argument as TaxArgument;
 use BrightNucleus\CustomContent\CustomTaxonomy\Name as TaxName;
+use BrightNucleus\CustomContent\AbstractContentType;
 use BrightNucleus\CustomContent\CustomContent;
 use BrightNucleus\Config\ConfigFactory;
+use BrightNucleus\Config\Loader;
 use Brain\Monkey\Functions;
 use Mockery;
 
@@ -30,6 +32,20 @@ use Mockery;
  * @author Alain Schlesser <alain.schlesser@gmail.com>
  */
 class CustomContentTest extends TestCase {
+
+	/**
+	 * Load the file directly so ConfigFactory's empty fallback cannot hide an include error.
+	 *
+	 * @coversNothing
+	 */
+	public function testDefaultsLoadUnderThePackageNamespace() {
+		$defaults = Loader::load( dirname( __DIR__ ) . '/config/defaults.php' );
+		$types    = $defaults['BrightNucleus']['CustomContent'];
+		$post     = $types['CustomPostType'][ AbstractContentType::DEFAULTS ];
+		$taxonomy = $types['CustomTaxonomy'][ AbstractContentType::DEFAULTS ];
+		$this->assertSame( 'Element', $post[ CPTArgument::NAMES ][ CPTName::SINGULAR_NAME_UC ] );
+		$this->assertSame( 'Taxonomies', $taxonomy[ TaxArgument::NAMES ][ TaxName::PLURAL_NAME_UC ] );
+	}
 
 	/**
 	 * Test whether the class can be instantiated.
@@ -51,6 +67,13 @@ class CustomContentTest extends TestCase {
 	 *
 	 * @since 0.1.0
 	 * @covers \BrightNucleus\CustomContent\CustomContent::register
+	 * @covers \BrightNucleus\CustomContent\CustomContent::registerContentType
+	 * @uses \BrightNucleus\CustomContent\CustomContent::__construct
+	 * @uses \BrightNucleus\CustomContent\AbstractContentType
+	 * @uses \BrightNucleus\CustomContent\CustomPostType
+	 * @uses \BrightNucleus\CustomContent\CustomPostType\ArgumentCollection
+	 * @uses \BrightNucleus\CustomContent\CustomTaxonomy
+	 * @uses \BrightNucleus\CustomContent\CustomTaxonomy\ArgumentCollection
 	 */
 	public function testRegistration() {
 		$config = ConfigFactory::create( [
@@ -87,15 +110,19 @@ class CustomContentTest extends TestCase {
 		         ->once()
 		         ->with(
 			         'cpt',
-			         Mockery::type( 'array' )
+			         Mockery::capture( $post )
 		         );
 		Functions\expect( 'register_taxonomy' )
 		         ->once()
 		         ->with(
 			         'tax',
 			         [ 'cpt' ],
-			         Mockery::type( 'array' )
+			         Mockery::capture( $taxonomy )
 		         );
 		$object->register();
+		$this->assertSame( 'CPTs', $post['labels']['name'] );
+		$this->assertSame( [ 'post', 'page' ], $post['taxonomies'] );
+		$this->assertSame( 'Taxos', $taxonomy['labels']['name'] );
+		$this->assertSame( 'Edit Tax', $taxonomy['labels']['edit_item'] );
 	}
 }

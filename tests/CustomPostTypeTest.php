@@ -14,6 +14,8 @@
 namespace BrightNucleus\CustomContent\Tests;
 
 use BrightNucleus\CustomContent\CustomPostType\Argument;
+use BrightNucleus\CustomContent\CustomPostType\Capability;
+use BrightNucleus\CustomContent\CustomPostType\Label;
 use BrightNucleus\CustomContent\CustomPostType\Message;
 use BrightNucleus\CustomContent\CustomPostType\Name;
 use BrightNucleus\CustomContent\Exception\ReservedTermException;
@@ -25,6 +27,10 @@ use Mockery;
 /**
  * Class CustomPostTypeTest.
  *
+ * @covers \BrightNucleus\CustomContent\AbstractContentType
+ * @covers \BrightNucleus\CustomContent\CustomPostType
+ * @covers \BrightNucleus\CustomContent\CustomPostType\ArgumentCollection
+ *
  * @since  0.1.0
  *
  * @author Alain Schlesser <alain.schlesser@gmail.com>
@@ -35,7 +41,6 @@ class CustomPostTypeTest extends TestCase {
 	 * Test whether the class can be instantiated.
 	 *
 	 * @since 0.1.0
-	 * @covers \BrightNucleus\CustomContent\CustomPostType::__construct
 	 */
 	public function testClassInstantiation() {
 		$config = ConfigFactory::create( [ ] );
@@ -50,13 +55,17 @@ class CustomPostTypeTest extends TestCase {
 	 * Test whether a post type can be registered.
 	 *
 	 * @since 0.1.0
-	 * @covers \BrightNucleus\CustomContent\CustomPostType::register
-	 * @covers \BrightNucleus\CustomContent\CustomPostType::registerMessages
 	 */
 	public function testRegistration() {
-		$config = ConfigFactory::create( [
+		$template = [ [ 'core/paragraph', [ 'placeholder' => 'Summary' ] ] ];
+		$config   = ConfigFactory::create( [
 			'test' => [
-				Argument::NAMES => [
+				Argument::TEMPLATE      => $template,
+				Argument::TEMPLATE_LOCK => 'all',
+				Argument::SHOW_IN_REST  => true,
+				Argument::CAPABILITIES  => [ Capability::EDIT_POSTS => 'edit_tests' ],
+				Argument::LABELS        => [ Label::ADD_NEW_ITEM => 'Create a test' ],
+				Argument::NAMES         => [
 					Name::SINGULAR_NAME_UC => 'Test',
 					Name::SINGULAR_NAME_LC => 'test',
 					Name::PLURAL_NAME_UC   => 'Tests',
@@ -64,26 +73,25 @@ class CustomPostTypeTest extends TestCase {
 				],
 			],
 		] );
-		$object = new CustomPostType( $config );
+		$object   = new CustomPostType( $config );
 
 		Functions\expect( 'register_post_type' )
 		         ->once()
 		         ->with(
 			         'test',
-			         Mockery::type( 'array' )
+			         Mockery::capture( $registered )
 		         )
 		         ->andReturn( true );
-		
-		Functions\expect( 'has_filter' )
-		         ->once()
-		         ->with(
-			         'post_updated_messages',
-			         [ $object, 'messages_for_test' ]
-		         )
-		         ->andReturn( true );
-		
+
 		$object->register();
-		$this->assertTrue(
+		$this->assertSame( $template, $registered['template'] );
+		$this->assertSame( 'all', $registered['template_lock'] );
+		$this->assertTrue( $registered['show_in_rest'] );
+		$this->assertSame( 'edit_tests', $registered['capabilities']['edit_posts'] );
+		$this->assertSame( 'Create a test', $registered['labels']['add_new_item'] );
+		$this->assertSame( 'Edit Test', $registered['labels']['edit_item'] );
+		$this->assertSame(
+			10,
 			has_filter(
 				'post_updated_messages',
 				[ $object, 'messages_for_test' ]
@@ -92,11 +100,10 @@ class CustomPostTypeTest extends TestCase {
 	}
 
 	/**
-	 * Test whether a post type can be registered.
+	 * Reject reserved names before calling WordPress.
 	 *
 	 * @since 0.1.0
-	 * @covers \BrightNucleus\CustomContent\CustomPostType::register
-	 * @covers \BrightNucleus\CustomContent\AbstractContentType::checkReservedTerms
+	 * @uses \BrightNucleus\CustomContent\Exception\ReservedTermException
 	 */
 	public function testReservedTermThrowsException() {
 		$config = ConfigFactory::create( [
@@ -116,14 +123,13 @@ class CustomPostTypeTest extends TestCase {
 		);
 
 		$this->expectException( ReservedTermException::class );
+		$this->expectExceptionMessage( 'reserved term: post' );
+		Functions\expect( 'register_post_type' )->never();
 		$object->register();
 	}
 
 	/**
 	 * Test whether the messages filter works correctly.
-	 *
-	 * @covers \BrightNucleus\CustomContent\CustomPostType::__call
-	 * @covers \BrightNucleus\CustomContent\CustomPostType::registerMessages
 	 */
 	public function testMessagesFilter() {
 		$config = ConfigFactory::create( [
