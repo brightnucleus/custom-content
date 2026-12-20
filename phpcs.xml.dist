@@ -1,0 +1,14 @@
+<ruleset name="Bright Nucleus Custom Content">
+    <file>bootstrap.php</file>
+    <file>config</file>
+    <file>src</file>
+    <file>tests</file>
+    <!-- Use the next-release PHP target for analysis until the manifest declares a minimum. -->
+    <config name="analysis_php" value="8.0"/>
+    <!-- Analyze against the 6.0 test series. Package support remains unconfirmed. -->
+    <config name="minimum_wp_version" value="6.0"/>
+    <rule ref="BrightNucleusWordPress">
+        <!-- PSR-4 autoloading requires class and file names to match. -->
+        <exclude name="WordPress.Files.FileName"/>
+    </rule>
+</ruleset>
