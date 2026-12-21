@@ -13,9 +13,8 @@ jobs:
   test:
     uses: brightnucleus/.github/.github/workflows/reusable-testing-v2.yml@d499873243c9a18e4f7ce91eb5694a033e19e03f
     with:
-      # CI target for the proposed 0.3.0. The published package declares no PHP floor.
       minimum-php: '8.0'
-      minimum-tests: 10
+      minimum-tests: 12
       coverage-php: '8.3'
       extensions: gettext
       test-tools: |

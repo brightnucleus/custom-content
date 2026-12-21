@@ -21,6 +21,7 @@ use BrightNucleus\CustomContent\CustomPostType\Name;
 use BrightNucleus\CustomContent\Exception\ReservedTermException;
 use BrightNucleus\Config\ConfigFactory;
 use BrightNucleus\CustomContent\CustomPostType;
+use BrightNucleus\Exception\BadMethodCallException;
 use Brain\Monkey\Functions;
 use Mockery;
 
@@ -126,6 +127,38 @@ class CustomPostTypeTest extends TestCase {
 		$this->expectExceptionMessage( 'reserved term: post' );
 		Functions\expect( 'register_post_type' )->never();
 		$object->register();
+	}
+
+	/**
+	 * A missing message callback must not read an undefined property.
+	 */
+	public function test_missing_message_filter_throws_the_documented_exception() {
+		$object = new CustomPostType( ConfigFactory::create( array() ) );
+
+		$this->expectException( BadMethodCallException::class );
+		$this->expectExceptionMessage( 'An undefined callback was invoked: messages_for_missing' );
+		$object->__call( 'messages_for_missing', array( array() ) );
+	}
+
+	/**
+	 * Subclasses can still provide their own callable properties.
+	 */
+	public function test_callable_property_remains_available() {
+		$object = new class() extends CustomPostType {
+			/**
+			 * Callable provided by the subclass.
+			 *
+			 * @var callable
+			 */
+			protected $legacy = 'strtoupper';
+
+			/**
+			 * Skip WordPress configuration for this standalone callback.
+			 */
+			public function __construct() {}
+		};
+
+		$this->assertSame( 'TEST', $object->__call( 'legacy', array( 'test' ) ) );
 	}
 
 	/**

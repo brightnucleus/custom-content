@@ -11,6 +11,7 @@
     }
   ],
   "require": {
+    "php": ">=8.0",
     "brightnucleus/exceptions": ">=0.2.5",
     "brightnucleus/config": ">=0.4.5",
     "brightnucleus/contracts": ">=0.1.1",

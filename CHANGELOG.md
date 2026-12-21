@@ -3,9 +3,14 @@ All notable changes to this project will be documented in this file.
 This project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
+### Changed
+- Require PHP 8.0 or later for the proposed 0.3.0 release. Sites on older PHP should keep their working 0.2.x installation and lock file.
+
 ### Fixed
 - Require Config 0.4.5 or later. Earlier versions lack `ConfigFactory::createSubConfig()`, which is required to load the registration defaults.
 - Rebuild the German catalog so both singular taxonomy names match the translations in the PO file.
+- Throw the documented `BadMethodCallException` for missing post type callbacks while preserving registered message filters and callable properties.
+- Correct the imports and activation hook in the registration examples.
 
 ## [0.1.7] - 2020-02-06
 ### Added

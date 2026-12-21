@@ -10,6 +10,7 @@ Config-driven WordPress Custom Content Definitions (Custom Post Types, Custom Ta
 ## Table Of Contents
 
 * [Installation](#installation)
+	* [Upgrading from 0.2.x](#upgrading-from-02x)
 * [Basic Usage](#basic-usage)
 	* [Registering A New Custom Post Type](#registering-a-new-custom-post-type)
 	* [Registering A New Custom Taxonomy](#registering-a-new-custom-taxonomy)
@@ -26,6 +27,26 @@ The best way to use this package is through Composer:
 composer require brightnucleus/custom-content
 ```
 
+### Upgrading from 0.2.x
+
+The proposed **0.3.0** requires PHP 8.0 or later and Bright Nucleus Config
+0.4.5 or later. Older Config versions lack `ConfigFactory::createSubConfig()`.
+Existing post type and taxonomy definitions keep the same keys.
+
+On PHP 7.4, keep `brightnucleus/custom-content` at `^0.2` and retain the
+working lock file. Composer will stay on the 0.2.x line with that constraint
+even after a PHP upgrade.
+
+After 0.3.0 is published, change the constraint to `^0.3` on PHP 8.0+
+and update `brightnucleus/custom-content` and `brightnucleus/config`
+together. On PHP 8.0, avoid Config v0.5.1, which fails during class loading.
+Config v0.5.0 works there. Check the version bundled by each active plugin.
+
+Test registration on `init` and verify the resulting labels and capabilities.
+German taxonomy labels now use “Taxonomie” and “taxonomie” for the default
+singular forms. Missing post type callbacks throw
+`BrightNucleus\Exception\BadMethodCallException` as documented.
+
 ## Basic Usage
 
 ### Registering A New Custom Post Type
@@ -39,6 +60,9 @@ __Example:__
 
 use BrightNucleus\Config\ConfigFactory;
 use BrightNucleus\CustomContent\CustomPostType;
+use BrightNucleus\CustomContent\CustomPostType\Argument;
+use BrightNucleus\CustomContent\CustomPostType\Feature;
+use BrightNucleus\CustomContent\CustomPostType\Name;
 
 // You can of course load your Config from a file. We create one directly here
 // to make the example clearer.
@@ -91,6 +115,8 @@ __Example:__
 
 use BrightNucleus\Config\ConfigFactory;
 use BrightNucleus\CustomContent\CustomTaxonomy;
+use BrightNucleus\CustomContent\CustomTaxonomy\Argument;
+use BrightNucleus\CustomContent\CustomTaxonomy\Name;
 
 // You can of course load your Config from a file. We create one directly here
 // to make the example clearer.
@@ -215,8 +241,8 @@ function register_custom_content() {
 add_action( 'init', __NAMESPACE__ . '\\register_custom_content' );
 
 function flush_rewrite_rules() {
-	cc_example_register_custom_content();
-	flush_rewrite_rules();
+	register_custom_content();
+	\flush_rewrite_rules();
 }
 register_activation_hook( __FILE__, __NAMESPACE__ . '\\flush_rewrite_rules' );
 ```

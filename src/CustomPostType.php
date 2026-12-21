@@ -241,8 +241,9 @@ class CustomPostType extends AbstractContentType {
 		if ( isset( $this->messageFilters[$method] ) && is_callable( $this->messageFilters[$method] ) ) {
 			return call_user_func_array( $this->messageFilters[$method], $args );
 		}
-		if ( is_callable( array( $this, $method ) ) ) {
-			return call_user_func_array( $this->$method, $args );
+		$callback = $this->$method ?? null;
+		if ( is_callable( $callback ) ) {
+			return call_user_func_array( $callback, $args );
 		}
 		throw new BadMethodCallException( 'An undefined callback was invoked: ' . (string) $method );
 	}
